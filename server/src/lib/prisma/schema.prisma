@@ -1,0 +1,388 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  user_id           String          @id @default(cuid())
+  email             String          @unique @db.VarChar(100)
+  password          String          @db.VarChar(100)
+  is_deleted        Boolean         @default(false)
+  created_at        DateTime        @default(now())
+  updated_at        DateTime        @default(now()) @updatedAt @db.Timestamp(6)
+  is_active         Boolean         @default(false)
+  role_id           String
+  CustomerBookings  Booking[]       @relation("CustomerBookings")
+  TherapistBookings Booking[]       @relation("TherapistBookings")
+  Logs              Logs[]
+  Profile           Profile?
+  Role              Role            @relation(fields: [role_id], references: [role_id])
+  Application       Application?
+  CustomerSurvey    Survey[]        @relation("CustomerSurvey")
+  TherapistSurvey   Survey[]        @relation("TherapistSurvey")
+  DeviceSessions    DeviceSession[]
+
+  @@index([role_id])
+  @@index([is_deleted, is_active])
+}
+
+model Profile {
+  profile_id String    @id @default(cuid())
+  first_name String    @db.VarChar(50)
+  last_name  String    @db.VarChar(50)
+  phone      String    @db.VarChar(15)
+  gender     String    @db.VarChar(10)
+  long       String?
+  lat        String?
+  status     String?   @db.VarChar(50)
+  is_deleted Boolean   @default(false)
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now()) @updatedAt @db.Timestamp(6)
+  user_id    String?   @unique
+  Address    Address[]
+  Media      Media?
+  user       User?     @relation(fields: [user_id], references: [user_id])
+
+  @@index([user_id])
+  @@index([is_deleted])
+}
+
+model Application {
+  application_id String @id @default(cuid())
+
+  email      String @unique @db.VarChar(250)
+  first_name String @db.VarChar(50)
+  last_name  String @db.VarChar(50)
+  phone      String @db.VarChar(15)
+  gender     String @db.VarChar(10)
+
+  address_line1 String  @db.VarChar(255)
+  address_line2 String? @db.VarChar(255)
+  province      String  @db.VarChar(100)
+  city          String  @db.VarChar(100)
+  zip_code      String  @db.VarChar(20)
+
+  resume_url  String @db.Text
+  resume_type String @db.VarChar(50)
+
+  Media Media[]
+
+  status  String
+  remarks String?
+
+  user_id String? @unique
+  user    User?   @relation(fields: [user_id], references: [user_id])
+
+  is_deleted Boolean  @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamp(6)
+
+  @@index([status])
+  @@index([is_deleted])
+}
+
+model Role {
+  role_id     String       @id @default(cuid())
+  name        String       @unique @db.VarChar(50)
+  description String?      @db.VarChar(255)
+  is_deleted  Boolean      @default(false)
+  created_at  DateTime     @default(now())
+  updated_at  DateTime     @default(now()) @updatedAt
+  slug        String
+  user        User[]
+  Permission  Permission[] @relation("PermissionToRole")
+
+  @@index([slug])
+  @@index([is_deleted])
+}
+
+model Permission {
+  permission_id String   @id @default(cuid())
+  name          String   @unique
+  is_deleted    Boolean  @default(false)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @default(now()) @updatedAt
+  role          Role[]   @relation("PermissionToRole")
+
+  @@index([is_deleted])
+}
+
+model Address {
+  address_id    String   @id @default(cuid())
+  address_line1 String   @db.VarChar(255)
+  address_line2 String?  @db.VarChar(255)
+  province      String   @db.VarChar(100)
+  city          String   @db.VarChar(100)
+  zip_code      String   @db.VarChar(20)
+  is_deleted    Boolean  @default(false)
+  created_at    DateTime @default(now())
+  updated_at    DateTime @default(now()) @updatedAt @db.Timestamp(6)
+  profile_id    String?
+  profile       Profile? @relation(fields: [profile_id], references: [profile_id])
+
+  @@index([profile_id])
+  @@index([city, province])
+  @@index([is_deleted])
+}
+
+model Branch {
+  branch_id  String    @id @default(cuid())
+  name       String    @unique @db.VarChar(100)
+  location   String    @db.VarChar(255)
+  is_deleted Boolean   @default(false)
+  created_at DateTime  @default(now())
+  updated_at DateTime  @default(now()) @updatedAt @db.Timestamp(6)
+  media_id   String?
+  cellphone  String    @db.VarChar(50)
+  offer      String    @db.VarChar(50)
+  slug       String
+  telephone  String    @db.VarChar(50)
+  Booking    Booking[]
+  media      Media?    @relation(fields: [media_id], references: [media_id])
+  surveys    Survey[]
+
+  @@index([media_id])
+  @@index([slug])
+  @@index([is_deleted])
+}
+
+model Media {
+  media_id       String       @id @default(cuid())
+  url            String       @db.Text
+  type           String       @db.VarChar(50)
+  is_deleted     Boolean      @default(false)
+  created_at     DateTime     @default(now())
+  updated_at     DateTime     @default(now()) @updatedAt @db.Timestamp(6)
+  profile_id     String?      @unique
+  Branch         Branch[]
+  profile        Profile?     @relation(fields: [profile_id], references: [profile_id])
+  Service        Service[]
+  application    Application? @relation(fields: [application_id], references: [application_id])
+  application_id String?
+  product        Product?     @relation(fields: [product_id], references: [product_id])
+  product_id     String?
+
+  @@index([type])
+  @@index([is_deleted])
+}
+
+model Product {
+  product_id  String   @id @default(cuid())
+  name        String
+  description String
+  price       Float
+  stock       Int      @default(0)
+  created_at  DateTime @default(now())
+  updated_at  DateTime @default(now()) @updatedAt @db.Timestamp(6)
+  media_id    String?
+  is_deleted  Boolean  @default(false)
+  slug        String
+  media       Media[]
+
+  @@index([media_id])
+  @@index([slug])
+  @@index([is_deleted])
+}
+
+model Category {
+  category_id String    @id @default(cuid())
+  name        String    @db.VarChar(50)
+  image       String?
+  slug        String
+  is_deleted  Boolean   @default(false)
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @default(now()) @updatedAt @db.Timestamp(6)
+  Service     Service[]
+
+  @@index([slug])
+  @@index([is_deleted])
+}
+
+model Service {
+  service_id    String          @id @default(cuid())
+  name          String          @unique @db.VarChar(100)
+  description   String          @db.VarChar(255)
+  is_deleted    Boolean         @default(false)
+  created_at    DateTime        @default(now())
+  updated_at    DateTime        @default(now()) @updatedAt @db.Timestamp(6)
+  media_id      String?
+  category_id   String
+  slug          String
+  Booking       Booking[]
+  BookingItem   BookingItem[]
+  DurationPrice DurationPrice[]
+  category      Category        @relation(fields: [category_id], references: [category_id])
+  media         Media?          @relation(fields: [media_id], references: [media_id])
+  surveys       Survey[]
+
+  @@index([media_id])
+  @@index([category_id])
+  @@index([slug])
+  @@index([is_deleted])
+}
+
+model DurationPrice {
+  duration_price_id String   @id @default(cuid())
+  duration          Int
+  price             Float
+  is_deleted        Boolean  @default(false)
+  created_at        DateTime @default(now())
+  updated_at        DateTime @default(now()) @updatedAt @db.Timestamp(6)
+
+  service_id String
+  service    Service @relation(fields: [service_id], references: [service_id])
+
+  bookingItems BookingItem[]
+  addons       BookingItemAddon[]
+
+  @@index([service_id])
+  @@index([is_deleted])
+}
+
+model Booking {
+  booking_id          String        @id @default(cuid())
+  status              String        @db.VarChar(50)
+  type                String        @db.VarChar(50)
+  amount              Float
+  schedule_start_time DateTime
+  schedule_end_time   DateTime
+  is_deleted          Boolean       @default(false)
+  created_at          DateTime      @default(now())
+  updated_at          DateTime      @default(now()) @updatedAt @db.Timestamp(6)
+  branch_id           String?
+  service_id          String?
+  customer_id         String
+  therapist_id        String?
+  branch              Branch?       @relation(fields: [branch_id], references: [branch_id])
+  customer            User          @relation("CustomerBookings", fields: [customer_id], references: [user_id])
+  service             Service?      @relation(fields: [service_id], references: [service_id])
+  therapist           User?         @relation("TherapistBookings", fields: [therapist_id], references: [user_id])
+  items               BookingItem[]
+  surveys             Survey?
+  BookingLogs         BookingLogs[]
+
+  @@index([branch_id])
+  @@index([service_id])
+  @@index([status])
+  @@index([is_deleted])
+  @@index([customer_id])
+  @@index([therapist_id])
+}
+
+model BookingLogs {
+  booking_log_id String   @id @default(cuid())
+  metadata       Json
+  is_deleted     Boolean  @default(false)
+  created_at     DateTime @default(now())
+  updated_at     DateTime @default(now()) @updatedAt @db.Timestamp(6)
+  booking        Booking? @relation(fields: [booking_id], references: [booking_id])
+  booking_id     String?
+}
+
+model Survey {
+  survey_id            String  @id @default(cuid())
+  survey_no            String  @unique @db.VarChar(50)
+  therapist_feedback   String  @db.VarChar(500)
+  heard_about_us       String  @db.VarChar(50)
+  cleanliness_rating   String  @db.VarChar(50)
+  overall_satisfaction String  @db.VarChar(50)
+  recommend_likelihood String  @db.VarChar(50)
+  staff_feedback       String  @db.VarChar(50)
+  comments             String? @db.VarChar(500)
+
+  service_id String?
+  service    Service? @relation(fields: [service_id], references: [service_id])
+
+  booking_id String  @unique
+  booking    Booking @relation(fields: [booking_id], references: [booking_id])
+
+  status      String @default("PENDING") @db.VarChar(50)
+  customer_id String
+  customer    User   @relation("CustomerSurvey", fields: [customer_id], references: [user_id])
+
+  therapist_id String
+  therapist    User   @relation("TherapistSurvey", fields: [therapist_id], references: [user_id])
+
+  branch_id String?
+  branch    Branch? @relation(fields: [branch_id], references: [branch_id])
+
+  is_deleted Boolean  @default(false)
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt @db.Timestamp(6)
+
+  @@index([booking_id])
+  @@index([customer_id])
+  @@index([therapist_id])
+  @@index([branch_id])
+}
+
+model BookingItem {
+  booking_item_id   String @id @default(cuid())
+  booking_id        String
+  service_id        String
+  duration_price_id String
+
+  booking Booking @relation(fields: [booking_id], references: [booking_id])
+  service Service @relation(fields: [service_id], references: [service_id])
+
+  addons        BookingItemAddon[]
+  DurationPrice DurationPrice?     @relation(fields: [duration_price_id], references: [duration_price_id])
+
+  @@index([booking_id])
+  @@index([service_id])
+  @@index([duration_price_id])
+}
+
+model BookingItemAddon {
+  booking_item_addon_id String   @id @default(cuid())
+  booking_item_id       String
+  duration_price_id     String
+  quantity              Int      @default(1)
+  created_at            DateTime @default(now())
+
+  bookingItem   BookingItem   @relation(fields: [booking_item_id], references: [booking_item_id])
+  durationPrice DurationPrice @relation(fields: [duration_price_id], references: [duration_price_id])
+
+  @@index([booking_item_id])
+  @@index([duration_price_id])
+}
+
+model Logs {
+  logs_id     String   @id @default(cuid())
+  action      String   @db.VarChar(255)
+  description String   @db.VarChar(300)
+  type        String   @default("success")
+  created_at  DateTime @default(now())
+  user_id     String?
+  user        User?    @relation(fields: [user_id], references: [user_id])
+
+  @@index([user_id])
+  @@index([created_at])
+}
+
+model DeviceSession {
+  device_session_id String @id @default(cuid())
+
+  user_id String
+  user    User   @relation(fields: [user_id], references: [user_id])
+
+  ip_address String @db.VarChar(45)
+  user_agent String @db.Text
+
+  device_type String? @db.VarChar(50)
+  os          String? @db.VarChar(50)
+  browser     String? @db.VarChar(50)
+  device_name String? @db.VarChar(100)
+
+  is_active  Boolean  @default(true)
+  last_seen  DateTime @default(now())
+  created_at DateTime @default(now())
+
+  @@index([user_id])
+  @@index([ip_address])
+  @@index([is_active])
+}
